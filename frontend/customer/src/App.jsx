@@ -864,8 +864,8 @@ function Dashboard() {
 
 function Login({ onLogin }) {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('customer@returnshield.com');
-  const [password, setPassword] = useState('Customer123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -903,9 +903,6 @@ function Login({ onLogin }) {
     <div className="container">
       <div className="form-card">
         <h2 style={{ textAlign: 'center', marginBottom: '0.5rem' }}>Customer Sign In</h2>
-        <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1.5rem' }}>
-          Demo customer: <code>customer@returnshield.com</code> / <code>Customer123!</code>
-        </p>
 
         {error && (
           <div style={{ padding: '0.75rem', background: 'rgba(239, 68, 68, 0.15)', color: '#fca5a5', borderRadius: 'var(--radius-sm)', marginBottom: '1rem' }}>
@@ -1040,7 +1037,7 @@ function Signup({ onLogin }) {
 export default function App() {
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('rs_customer_user');
-    return saved ? JSON.parse(saved) : { name: 'Vikram Mehta', email: 'customer@returnshield.com' };
+    return saved ? JSON.parse(saved) : null;
   });
 
   const handleLogout = () => {
