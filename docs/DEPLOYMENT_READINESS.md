@@ -100,11 +100,11 @@ the supplied deployment brief.
 ## 6. Evidence and file storage requirements
 
 - Development evidence remains in `uploads/`; production now requires private
-  Cloudflare R2. The public static mount has been removed. Evidence is returned
+  Supabase Storage. The public static mount has been removed. Evidence is returned
   only by an authenticated route after customer ownership or merchant-role
   authorization, and the analyzer reads bytes from the storage adapter.
 - Uploads have a configured size limit and validate decoded JPEG/PNG content
-  and matching extensions. R2 credentials, a private bucket, production
+  and matching extensions. Supabase S3 credentials, a private bucket, production
   connectivity, and migration of any existing local evidence are still
   required before live deployment.
 
@@ -140,7 +140,7 @@ the supplied deployment brief.
    tenant isolation. The existing data model cannot enforce merchant isolation.
 3. Use managed PostgreSQL and introduce a reviewed migration baseline before
    relying on schema changes in production.
-4. Provision and verify the configured private R2 bucket and migrate any
+4. Provision and verify the configured private Supabase Storage bucket and migrate any
    existing local evidence before using a populated production database.
 5. Configure truthful readiness checks and fail startup on required
    dependency/model failures.
@@ -175,7 +175,7 @@ the supplied deployment brief.
 - **Frontends:** Two independent Vercel projects rooted at
   `frontend/customer` and `frontend/merchant`, using `npm ci`, `npm run build`,
   output `dist`, a `VITE_API_URL` for each, and SPA rewrites.
-- **Evidence:** Private R2 storage and authenticated retrieval are implemented.
+- **Evidence:** Private Supabase Storage and authenticated retrieval are implemented.
   The bucket and credentials remain unconfigured and must be provisioned and
   verified before production uploads.
 - **Runtime:** Python 3.11 is consistent with the existing Docker image and

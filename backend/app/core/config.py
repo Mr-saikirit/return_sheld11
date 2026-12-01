@@ -33,13 +33,14 @@ class Settings(BaseSettings):
     RISK_LOW_THRESHOLD: int = 35
     RISK_HIGH_THRESHOLD: int = 70
 
-    # Evidence storage (local for development, private Cloudflare R2 in production)
+    # Evidence storage (local for development, private Supabase Storage in production)
     EVIDENCE_STORAGE_BACKEND: str = "local"
     MAX_EVIDENCE_FILE_SIZE_BYTES: int = 10 * 1024 * 1024
-    R2_ENDPOINT_URL: str = ""
-    R2_BUCKET: str = ""
-    R2_ACCESS_KEY_ID: str = ""
-    R2_SECRET_ACCESS_KEY: str = ""
+    SUPABASE_S3_ENDPOINT_URL: str = ""
+    SUPABASE_S3_REGION: str = ""
+    SUPABASE_S3_BUCKET: str = ""
+    SUPABASE_S3_ACCESS_KEY_ID: str = ""
+    SUPABASE_S3_SECRET_ACCESS_KEY: str = ""
 
     model_config = SettingsConfigDict(
         env_file=PROJECT_ROOT / ".env",
@@ -49,8 +50,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_settings(self):
-        if self.EVIDENCE_STORAGE_BACKEND.lower() not in {"local", "r2"}:
-            raise ValueError("EVIDENCE_STORAGE_BACKEND must be either 'local' or 'r2'.")
+        if self.EVIDENCE_STORAGE_BACKEND.lower() not in {"local", "supabase"}:
+            raise ValueError("EVIDENCE_STORAGE_BACKEND must be either 'local' or 'supabase'.")
         if self.MAX_EVIDENCE_FILE_SIZE_BYTES <= 0:
             raise ValueError("MAX_EVIDENCE_FILE_SIZE_BYTES must be positive.")
         if self.ENVIRONMENT.lower() not in {"production", "prod"}:
@@ -73,17 +74,21 @@ class Settings(BaseSettings):
             raise ValueError("Production CORS_ORIGINS must contain explicit frontend origins.")
         if any("localhost" in origin or "127.0.0.1" in origin for origin in origins):
             raise ValueError("Production CORS_ORIGINS must not contain local development origins.")
-        if self.EVIDENCE_STORAGE_BACKEND.lower() != "r2":
-            raise ValueError("Production requires private Cloudflare R2 evidence storage.")
+        if self.EVIDENCE_STORAGE_BACKEND.lower() != "supabase":
+            raise ValueError("Production requires private Supabase Storage evidence storage.")
         if not all(
             (
-                self.R2_ENDPOINT_URL.startswith("https://"),
-                self.R2_BUCKET.strip(),
-                self.R2_ACCESS_KEY_ID.strip(),
-                self.R2_SECRET_ACCESS_KEY.strip(),
+                self.SUPABASE_S3_ENDPOINT_URL.startswith("https://"),
+                "/storage/v1/s3" in self.SUPABASE_S3_ENDPOINT_URL,
+                self.SUPABASE_S3_REGION.strip(),
+                self.SUPABASE_S3_BUCKET.strip(),
+                self.SUPABASE_S3_ACCESS_KEY_ID.strip(),
+                self.SUPABASE_S3_SECRET_ACCESS_KEY.strip(),
             )
         ):
-            raise ValueError("Production requires a secure R2 endpoint, bucket, and access credentials.")
+            raise ValueError(
+                "Production requires a secure Supabase S3 endpoint, region, bucket, and access credentials."
+            )
         return self
 
     @property

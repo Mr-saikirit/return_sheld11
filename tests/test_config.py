@@ -52,18 +52,19 @@ def test_production_settings_accept_secure_postgres_configuration():
         API_KEY="generated-test-api-key-value-0123456789",
         CORS_ORIGINS="https://customer.example,https://merchant.example",
         ALLOW_MERCHANT_REGISTRATION=False,
-        EVIDENCE_STORAGE_BACKEND="r2",
-        R2_ENDPOINT_URL="https://account-id.r2.cloudflarestorage.com",
-        R2_BUCKET="evidence-test",
-        R2_ACCESS_KEY_ID="test-access-key",
-        R2_SECRET_ACCESS_KEY="test-secret-key",
+        EVIDENCE_STORAGE_BACKEND="supabase",
+        SUPABASE_S3_ENDPOINT_URL="https://project-ref.storage.supabase.co/storage/v1/s3",
+        SUPABASE_S3_REGION="us-east-1",
+        SUPABASE_S3_BUCKET="evidence-test",
+        SUPABASE_S3_ACCESS_KEY_ID="test-access-key",
+        SUPABASE_S3_SECRET_ACCESS_KEY="test-secret-key",
     )
 
     assert settings.ENVIRONMENT == "production"
 
 
-def test_production_settings_require_r2_evidence_storage():
-    with pytest.raises(ValidationError, match="private Cloudflare R2"):
+def test_production_settings_require_supabase_evidence_storage():
+    with pytest.raises(ValidationError, match="private Supabase Storage"):
         Settings(
             _env_file=None,
             ENVIRONMENT="production",
@@ -72,4 +73,23 @@ def test_production_settings_require_r2_evidence_storage():
             API_KEY="generated-test-api-key-value-0123456789",
             CORS_ORIGINS="https://customer.example,https://merchant.example",
             ALLOW_MERCHANT_REGISTRATION=False,
+        )
+
+
+def test_production_settings_require_supabase_s3_region_and_endpoint():
+    with pytest.raises(ValidationError, match="secure Supabase S3 endpoint"):
+        Settings(
+            _env_file=None,
+            ENVIRONMENT="production",
+            DATABASE_URL="postgresql+psycopg2://user:password@db.example/returnshield?sslmode=require",
+            JWT_SECRET="generated-test-jwt-secret-value-0123456789",
+            API_KEY="generated-test-api-key-value-0123456789",
+            CORS_ORIGINS="https://customer.example,https://merchant.example",
+            ALLOW_MERCHANT_REGISTRATION=False,
+            EVIDENCE_STORAGE_BACKEND="supabase",
+            SUPABASE_S3_ENDPOINT_URL="http://project-ref.storage.supabase.co/storage/v1/s3",
+            SUPABASE_S3_REGION="",
+            SUPABASE_S3_BUCKET="evidence-test",
+            SUPABASE_S3_ACCESS_KEY_ID="test-access-key",
+            SUPABASE_S3_SECRET_ACCESS_KEY="test-secret-key",
         )

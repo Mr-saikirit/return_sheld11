@@ -15,7 +15,7 @@ services:
       - key: ALLOW_MERCHANT_REGISTRATION
         value: "false"
       - key: EVIDENCE_STORAGE_BACKEND
-        value: r2
+        value: supabase
       - key: MAX_EVIDENCE_FILE_SIZE_BYTES
         value: "10485760"
       - key: DATABASE_URL
@@ -26,11 +26,13 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      - key: R2_ENDPOINT_URL
+      - key: SUPABASE_S3_ENDPOINT_URL
         sync: false
-      - key: R2_BUCKET
+      - key: SUPABASE_S3_REGION
         sync: false
-      - key: R2_ACCESS_KEY_ID
+      - key: SUPABASE_S3_BUCKET
         sync: false
-      - key: R2_SECRET_ACCESS_KEY
+      - key: SUPABASE_S3_ACCESS_KEY_ID
+        sync: false
+      - key: SUPABASE_S3_SECRET_ACCESS_KEY
         sync: false
