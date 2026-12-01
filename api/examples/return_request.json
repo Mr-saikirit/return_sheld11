@@ -1,0 +1,13 @@
+{
+  "customer_id": 2,
+  "order_id": 2,
+  "product_id": 2,
+  "return_reason": "damaged",
+  "is_returnable": false,
+  "previous_returns": 7,
+  "previous_refunds": 8,
+  "order_value": 12000,
+  "days_since_purchase": 1,
+  "evidence_quality": 0.2,
+  "repeated_reason": true
+}

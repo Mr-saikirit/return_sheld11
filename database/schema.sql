@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS customers(id INTEGER PRIMARY KEY,name TEXT,email TEXT,previous_returns INTEGER DEFAULT 0,previous_refunds INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY,name TEXT,price REAL,is_returnable INTEGER,category TEXT);
+CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,customer_id INTEGER,product_id INTEGER,order_value REAL,days_since_purchase INTEGER);
+CREATE TABLE IF NOT EXISTS return_requests(id INTEGER PRIMARY KEY,customer_id INTEGER,order_id INTEGER,product_id INTEGER,reason TEXT,evidence_quality REAL,status TEXT,risk_score INTEGER,risk_level TEXT,action TEXT,reasons TEXT,created_at DATETIME DEFAULT CURRENT_TIMESTAMP);

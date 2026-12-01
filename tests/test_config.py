@@ -1,0 +1,75 @@
+import pytest
+from pydantic import ValidationError
+
+from backend.app.core.config import (
+    DEVELOPMENT_API_KEY,
+    DEVELOPMENT_JWT_SECRET,
+    Settings,
+)
+
+
+def test_production_settings_reject_sqlite():
+    with pytest.raises(ValidationError, match="Production requires a PostgreSQL"):
+        Settings(
+            _env_file=None,
+            ENVIRONMENT="production",
+            DATABASE_URL="sqlite:///./returnshield.db",
+        )
+
+
+def test_production_settings_reject_development_credentials():
+    with pytest.raises(ValidationError, match="unique JWT_SECRET"):
+        Settings(
+            _env_file=None,
+            ENVIRONMENT="production",
+            DATABASE_URL="postgresql+psycopg2://user:password@localhost/returnshield?sslmode=require",
+            JWT_SECRET=DEVELOPMENT_JWT_SECRET,
+            API_KEY=DEVELOPMENT_API_KEY,
+            CORS_ORIGINS="https://customer.example,https://merchant.example",
+            ALLOW_MERCHANT_REGISTRATION=False,
+        )
+
+
+def test_production_settings_require_ssl_for_postgres():
+    with pytest.raises(ValidationError, match="must enable SSL"):
+        Settings(
+            _env_file=None,
+            ENVIRONMENT="production",
+            DATABASE_URL="postgresql+psycopg2://user:password@db.example/returnshield",
+            JWT_SECRET="generated-test-jwt-secret-value-0123456789",
+            API_KEY="generated-test-api-key-value-0123456789",
+            CORS_ORIGINS="https://customer.example,https://merchant.example",
+            ALLOW_MERCHANT_REGISTRATION=False,
+        )
+
+
+def test_production_settings_accept_secure_postgres_configuration():
+    settings = Settings(
+        _env_file=None,
+        ENVIRONMENT="production",
+        DATABASE_URL="postgresql+psycopg2://user:password@db.example/returnshield?sslmode=require",
+        JWT_SECRET="generated-test-jwt-secret-value-0123456789",
+        API_KEY="generated-test-api-key-value-0123456789",
+        CORS_ORIGINS="https://customer.example,https://merchant.example",
+        ALLOW_MERCHANT_REGISTRATION=False,
+        EVIDENCE_STORAGE_BACKEND="r2",
+        R2_ENDPOINT_URL="https://account-id.r2.cloudflarestorage.com",
+        R2_BUCKET="evidence-test",
+        R2_ACCESS_KEY_ID="test-access-key",
+        R2_SECRET_ACCESS_KEY="test-secret-key",
+    )
+
+    assert settings.ENVIRONMENT == "production"
+
+
+def test_production_settings_require_r2_evidence_storage():
+    with pytest.raises(ValidationError, match="private Cloudflare R2"):
+        Settings(
+            _env_file=None,
+            ENVIRONMENT="production",
+            DATABASE_URL="postgresql+psycopg2://user:password@db.example/returnshield?sslmode=require",
+            JWT_SECRET="generated-test-jwt-secret-value-0123456789",
+            API_KEY="generated-test-api-key-value-0123456789",
+            CORS_ORIGINS="https://customer.example,https://merchant.example",
+            ALLOW_MERCHANT_REGISTRATION=False,
+        )

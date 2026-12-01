@@ -1,0 +1,262 @@
+{
+  "model_name": "Return Fraud Random Forest",
+  "model_version": "1.1.0",
+  "algorithm": "RandomForestClassifier",
+  "trained_at": "2026-12-01T14:51:34.643952+00:00",
+  "python_version": "3.10.0",
+  "scikit_learn_version": "1.7.2",
+  "dataset": {
+    "file": "return_history.csv",
+    "version": "sha256:5687eece845aa59745d3f9e51af4812b899c062e04eb28eb905d15088ac91337",
+    "synthetic": true,
+    "total_records": 992,
+    "train_records": 793,
+    "test_records": 199,
+    "class_distribution": {
+      "normal_0": 642,
+      "suspicious_1": 350
+    },
+    "validation": {
+      "input_rows": 1000,
+      "training_rows": 992,
+      "exact_duplicates_removed": 8,
+      "class_distribution": {
+        "0": 642,
+        "1": 350
+      }
+    }
+  },
+  "feature_schema_version": "1.0.0",
+  "features": [
+    "total_orders",
+    "total_returns",
+    "return_ratio",
+    "returns_last_7d",
+    "returns_last_30d",
+    "total_refunds",
+    "refund_ratio",
+    "repeated_reason_count",
+    "days_since_delivery",
+    "is_returnable",
+    "evidence_count",
+    "previous_approved_returns",
+    "previous_rejected_returns",
+    "previous_refunds"
+  ],
+  "feature_schema": {
+    "types": {
+      "total_orders": "integer",
+      "total_returns": "integer",
+      "returns_last_7d": "integer",
+      "returns_last_30d": "integer",
+      "total_refunds": "integer",
+      "repeated_reason_count": "integer",
+      "days_since_delivery": "integer",
+      "evidence_count": "integer",
+      "previous_approved_returns": "integer",
+      "previous_rejected_returns": "integer",
+      "previous_refunds": "integer",
+      "return_ratio": "float",
+      "refund_ratio": "float",
+      "is_returnable": "binary"
+    },
+    "defaults": {
+      "total_orders": 0,
+      "total_returns": 0,
+      "returns_last_7d": 0,
+      "returns_last_30d": 0,
+      "total_refunds": 0,
+      "repeated_reason_count": 0,
+      "days_since_delivery": 7,
+      "evidence_count": 0,
+      "previous_approved_returns": 0,
+      "previous_rejected_returns": 0,
+      "previous_refunds": 0,
+      "return_ratio": 0.0,
+      "refund_ratio": 0.0,
+      "is_returnable": 1
+    },
+    "transformations": {
+      "total_orders": "non-negative integer count",
+      "total_returns": "non-negative integer count",
+      "returns_last_7d": "non-negative integer count",
+      "returns_last_30d": "non-negative integer count",
+      "total_refunds": "non-negative integer count",
+      "repeated_reason_count": "non-negative integer count",
+      "days_since_delivery": "non-negative integer count",
+      "evidence_count": "non-negative integer count",
+      "previous_approved_returns": "non-negative integer count",
+      "previous_rejected_returns": "non-negative integer count",
+      "previous_refunds": "defaults to total_refunds when omitted",
+      "return_ratio": "total_returns / total_orders, rounded to 4 decimal places",
+      "refund_ratio": "total_refunds / total_orders, rounded to 4 decimal places",
+      "is_returnable": "boolean normalized to 0 or 1"
+    }
+  },
+  "target": "suspicious_label",
+  "training_config": {
+    "test_size": 0.2,
+    "random_seed": 42,
+    "cross_validation_folds": 5,
+    "hyperparameters": {
+      "n_estimators": 100,
+      "max_depth": 6,
+      "min_samples_split": 4,
+      "random_state": 42,
+      "n_jobs": 1
+    }
+  },
+  "metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "roc_auc": 1.0,
+    "confusion_matrix": [
+      [
+        129,
+        0
+      ],
+      [
+        0,
+        70
+      ]
+    ],
+    "classification_report": {
+      "normal_0": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 129.0
+      },
+      "suspicious_1": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 70.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 199.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 199.0
+      }
+    }
+  },
+  "cross_validation": {
+    "accuracy": {
+      "mean": 0.9987,
+      "std": 0.0025
+    },
+    "precision": {
+      "mean": 0.9965,
+      "std": 0.007
+    },
+    "recall": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "f1": {
+      "mean": 0.9982,
+      "std": 0.0035
+    },
+    "roc_auc": {
+      "mean": 1.0,
+      "std": 0.0001
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "repeated_reason_count",
+      "importance": 0.306076,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "return_ratio",
+      "importance": 0.131854,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "evidence_count",
+      "importance": 0.123515,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "returns_last_7d",
+      "importance": 0.110632,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "refund_ratio",
+      "importance": 0.092467,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "returns_last_30d",
+      "importance": 0.091034,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "total_orders",
+      "importance": 0.052589,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "days_since_delivery",
+      "importance": 0.039645,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "previous_refunds",
+      "importance": 0.018805,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "total_refunds",
+      "importance": 0.013971,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "previous_rejected_returns",
+      "importance": 0.013646,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "total_returns",
+      "importance": 0.0038,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "previous_approved_returns",
+      "importance": 0.001965,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    },
+    {
+      "feature": "is_returnable",
+      "importance": 0.0,
+      "interpretation": "Impurity-based predictive importance; not causal."
+    }
+  ],
+  "artifact": {
+    "path": "models/return_fraud_model_v1_1_0.joblib",
+    "sha256": "7a435438c38e437becb4811f7485c22854d3a39f9cae972d2b49105165796147"
+  },
+  "known_limitations": [
+    "The bundled dataset is synthetic; these metrics do not establish real-world fraud performance.",
+    "Feature importance describes model associations and is not a causal explanation.",
+    "Thresholds and operational actions remain governed by the existing risk engine."
+  ],
+  "data_leakage_safeguards": [
+    "Only the canonical FEATURE_COLUMNS are passed to the estimator.",
+    "Unexpected dataset columns are rejected.",
+    "The target label is separated from model features.",
+    "The held-out test partition is not used for training or cross-validation."
+  ]
+}

@@ -1,0 +1,14 @@
+openapi: 3.0.3
+info:
+  title: Return Shield API
+  version: 1.0.0
+paths:
+  /api/v1/risk/return-risk:
+    post:
+      summary: Analyze a return request
+      security: [{ApiKeyAuth: []}]
+      responses:
+        '200': {description: Risk result}
+components:
+  securitySchemes:
+    ApiKeyAuth: {type: apiKey, in: header, name: X-API-Key}

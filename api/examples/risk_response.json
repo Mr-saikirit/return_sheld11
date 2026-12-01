@@ -1,0 +1,11 @@
+{
+  "risk_score": 91,
+  "risk_level": "HIGH",
+  "action": "HOLD",
+  "reasons": [
+    "Non-returnable product",
+    "Unusually high return frequency",
+    "Repeated refund claims",
+    "Weak or inconsistent evidence"
+  ]
+}
