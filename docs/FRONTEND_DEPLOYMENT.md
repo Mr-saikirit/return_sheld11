@@ -1,27 +1,25 @@
 # Frontend Deployment
 
-## Combined Render frontend
+## Single-origin frontend and API
 
-The Render Blueprint builds the customer and merchant apps into one static
-site, so they share one deployed URL:
+The Render Docker image builds both Vite apps and serves them from the same
+FastAPI service and origin:
 
 - Customer storefront: `/`
 - Merchant portal: `/merchant/`
+- API: `/api/v1`
 
 The customer navigation links to the merchant portal, and the merchant
 sidebar links back to the customer storefront. Their existing sign-in flows
 and role validation remain separate.
 
-In Render, sync the `returnshield-dashboard` static site from `render.yaml`,
-set `VITE_API_URL` to the API's public URL ending in `/api/v1` (for example,
-`https://<api-service>.onrender.com/api/v1`), and add the dashboard site's
-origin to the API service's `CORS_ORIGINS`. The Vite build fails if
-`VITE_API_URL` is missing. This variable is public; never put backend API keys,
-database URLs, or signing secrets in a `VITE_` variable.
+The Docker build sets `VITE_API_URL=/api/v1`, so both frontends use the API on
+the same origin. No separate frontend deployment or frontend API URL setting is
+needed.
 
-The Render rewrites support direct navigation and refreshes on merchant
-dashboard routes. The two apps are built separately and combined under the
-same static-site publish directory.
+The merchant Vite build uses `/merchant/` for its assets and router basename.
+FastAPI serves the built bundles and falls back to each app's `index.html` for
+client-side routes, allowing direct navigation and page refreshes.
 
 For local development, run either app from its own directory as before; the
 merchant portal uses the `/merchant` base path only in production builds.
@@ -36,7 +34,7 @@ authorized retrieval flow when private object storage is implemented.
 
 ## Verification state
 
-The React/Vite dev servers were previously confirmed to serve pages locally.
-Production builds with a non-empty `VITE_API_URL` are required for release
-verification. Live login, API integration, uploads, responsive browser
-coverage, and deployed route rewrites have not been verified.
+Both production Vite builds pass with the same-origin API URL. Docker image
+builds and live Render deployment still need to be verified. Live login,
+API integration, uploads, and responsive browser coverage have not been
+verified.

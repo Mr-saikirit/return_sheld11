@@ -1,11 +1,14 @@
+from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import inspect
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.core.config import settings
 from backend.app.core.logging import logger
@@ -18,6 +21,26 @@ import backend.app.models  # Ensure all models are registered with Base.metadata
 from backend.app.api.v1.api import api_router
 
 from backend.app.ml.model_service import model_service
+
+
+STATIC_ROOT = Path(__file__).resolve().parents[1] / "static"
+CUSTOMER_STATIC_DIR = STATIC_ROOT / "customer"
+MERCHANT_STATIC_DIR = STATIC_ROOT / "merchant"
+CUSTOMER_INDEX_FILE = CUSTOMER_STATIC_DIR / "index.html"
+
+
+class FrontendStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        normalized_path = path.replace("\\", "/")
+        if normalized_path == "api" or normalized_path.startswith("api/"):
+            raise StarletteHTTPException(status_code=404)
+
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code != 404 or Path(path).suffix:
+                raise
+            return await super().get_response("index.html", scope)
 
 
 def _migrate_phase4_db_schema():
@@ -137,6 +160,9 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 # ------------------------------------------------------------------------------
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 def home():
+    if CUSTOMER_INDEX_FILE.is_file():
+        return FileResponse(CUSTOMER_INDEX_FILE)
+
     return """
     <!doctype html>
     <html lang="en">
@@ -205,3 +231,17 @@ def readiness():
 # API Version 1 Routes
 # ------------------------------------------------------------------------------
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+if MERCHANT_STATIC_DIR.is_dir():
+    app.mount(
+        "/merchant",
+        FrontendStaticFiles(directory=MERCHANT_STATIC_DIR, html=True),
+        name="merchant-frontend",
+    )
+
+if CUSTOMER_STATIC_DIR.is_dir():
+    app.mount(
+        "/",
+        FrontendStaticFiles(directory=CUSTOMER_STATIC_DIR, html=True),
+        name="customer-frontend",
+    )
