@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import inspect
 from sqlalchemy import text
@@ -133,8 +133,36 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 
 # ------------------------------------------------------------------------------
-# Root Health Check Endpoint (Exact match for requirement)
+# Service landing page and health checks
 # ------------------------------------------------------------------------------
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home():
+    return """
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Return Shield API</title>
+        <style>
+          body { font: 16px system-ui, sans-serif; margin: 0; background: #f3f6fb; color: #172033; }
+          main { max-width: 680px; margin: 12vh auto; padding: 32px; background: white; border-radius: 16px; }
+          h1 { margin-top: 0; }
+          a { color: #1769aa; margin-right: 18px; }
+        </style>
+      </head>
+      <body>
+        <main>
+          <h1>Return Shield API is online</h1>
+          <p>This Render service hosts the API. Explore its endpoints or check service health:</p>
+          <p><a href="/docs">API documentation</a><a href="/health">Health</a></p>
+          <p>The customer storefront and merchant portal are available together on the Return Shield Dashboard site.</p>
+        </main>
+      </body>
+    </html>
+    """
+
+
 @app.get("/health", tags=["Health"])
 def health():
     """

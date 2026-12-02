@@ -4,8 +4,8 @@ services:
     runtime: python
     plan: free
     rootDir: .
-    buildCommand: pip install -r backend/requirements.txt
-    startCommand: alembic upgrade head && exec uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    buildCommand: python -m pip install -r backend/requirements.txt
+    startCommand: python -m alembic upgrade head && exec python -m uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-10000}
     healthCheckPath: /ready
     envVars:
       - key: PYTHON_VERSION
@@ -36,3 +36,31 @@ services:
         sync: false
       - key: SUPABASE_S3_SECRET_ACCESS_KEY
         sync: false
+  - type: web
+    name: returnshield-dashboard
+    runtime: static
+    rootDir: frontend
+    buildCommand: >-
+      npm --prefix customer ci &&
+      npm --prefix customer run build &&
+      npm --prefix merchant ci &&
+      npm --prefix merchant run build &&
+      mkdir -p customer/dist/merchant &&
+      cp -R merchant/dist/. customer/dist/merchant/
+    staticPublishPath: customer/dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /merchant
+        destination: /merchant/index.html
+      - type: rewrite
+        source: /merchant/
+        destination: /merchant/index.html
+      - type: rewrite
+        source: /merchant/*
+        destination: /merchant/index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html

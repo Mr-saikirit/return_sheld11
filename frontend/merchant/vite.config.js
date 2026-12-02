@@ -8,6 +8,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    base: command === 'build' ? '/merchant/' : '/',
     plugins: [react()],
     server: {
       port: 5174,

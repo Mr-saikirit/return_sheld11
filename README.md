@@ -262,3 +262,18 @@ baseline, AI capability limits, and evidence-storage blockers are documented in
 Render, Neon, and Vercel setup. Production deployment is not complete until
 the documented tenant-isolation and private evidence-storage requirements are
 resolved and provider resources are configured.
+
+### Render API build and start commands
+
+Deploy the API as a Render **Web Service** with the repository root (`.`) as
+its Root Directory. The root is required for the Python import path, Alembic,
+and model assets.
+
+```text
+Build: python -m pip install -r backend/requirements.txt
+Start: python -m alembic upgrade head && exec python -m uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-10000}
+```
+
+The matching `render.yaml` blueprint also defines the runtime and environment
+variables. See [docs/HOSTING_CONFIGURATION.md](docs/HOSTING_CONFIGURATION.md)
+for the required production settings and project layout.

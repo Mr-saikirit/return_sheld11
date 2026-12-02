@@ -1,24 +1,30 @@
 # Frontend Deployment
 
-## Separate frontend projects
+## Combined Render frontend
 
-Deploy these as separate Vercel projects, with each app directory as that
-project's root:
+The Render Blueprint builds the customer and merchant apps into one static
+site, so they share one deployed URL:
 
-| App | Root | Build | Output |
-| --- | --- | --- | --- |
-| Customer storefront | `frontend/customer` | `npm ci && npm run build` | `dist` |
-| Merchant portal | `frontend/merchant` | `npm ci && npm run build` | `dist` |
+- Customer storefront: `/`
+- Merchant portal: `/merchant/`
 
-Each root contains a `vercel.json` SPA rewrite so client-side routes resolve
-to `index.html`. Set `VITE_API_URL` in the corresponding Vercel project's
-environment to the real backend API base URL, ending in `/api/v1`. No
-production domain has been guessed or embedded in the code.
+The customer navigation links to the merchant portal, and the merchant
+sidebar links back to the customer storefront. Their existing sign-in flows
+and role validation remain separate.
 
-The Vite build fails if `VITE_API_URL` is missing. During local development,
-the apps retain a localhost API fallback. Frontend variables are public build
-inputs: never place backend API keys, database URLs, or signing secrets in a
-`VITE_` variable.
+In Render, sync the `returnshield-dashboard` static site from `render.yaml`,
+set `VITE_API_URL` to the API's public URL ending in `/api/v1` (for example,
+`https://<api-service>.onrender.com/api/v1`), and add the dashboard site's
+origin to the API service's `CORS_ORIGINS`. The Vite build fails if
+`VITE_API_URL` is missing. This variable is public; never put backend API keys,
+database URLs, or signing secrets in a `VITE_` variable.
+
+The Render rewrites support direct navigation and refreshes on merchant
+dashboard routes. The two apps are built separately and combined under the
+same static-site publish directory.
+
+For local development, run either app from its own directory as before; the
+merchant portal uses the `/merchant` base path only in production builds.
 
 ## Authentication and evidence
 

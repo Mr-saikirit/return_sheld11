@@ -44,6 +44,7 @@ function Header({ user, onLogout }) {
         <Link to="/orders" className="nav-link">Orders</Link>
         <Link to="/returns" className="nav-link">My Returns</Link>
         <Link to="/dashboard" className="nav-link">Dashboard</Link>
+        <a href="/merchant/" className="nav-link">Merchant Portal</a>
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '0.85rem', color: '#a5b4fc', fontWeight: 600 }}>

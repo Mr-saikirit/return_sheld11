@@ -9,7 +9,7 @@ if (rootElement) {
   const root = createRoot(rootElement);
   root.render(
     <React.StrictMode>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.PROD ? '/merchant' : '/'}>
         <App />
       </BrowserRouter>
     </React.StrictMode>

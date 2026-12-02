@@ -5,6 +5,7 @@ import './index.css';
 const API_BASE = import.meta.env.VITE_API_URL || (
   import.meta.env.DEV ? `http://${window.location.hostname}:8000/api/v1` : ''
 );
+const MERCHANT_BASE_PATH = import.meta.env.PROD ? '/merchant' : '';
 
 async function merchantApiCall(endpoint, options = {}) {
   if (!API_BASE) {
@@ -28,7 +29,7 @@ async function merchantApiCall(endpoint, options = {}) {
   if (res.status === 401) {
     localStorage.removeItem('rs_merchant_token');
     localStorage.removeItem('rs_merchant_user');
-    window.location.href = '/login';
+    window.location.href = `${MERCHANT_BASE_PATH}/login`;
     return;
   }
 
@@ -66,7 +67,7 @@ function AuthenticatedEvidenceImage({ file }) {
         if (response.status === 401) {
           localStorage.removeItem('rs_merchant_token');
           localStorage.removeItem('rs_merchant_user');
-          window.location.href = '/login';
+          window.location.href = `${MERCHANT_BASE_PATH}/login`;
           throw new Error('Merchant authentication expired.');
         }
         if (!response.ok) {
@@ -126,6 +127,9 @@ function Sidebar() {
         <Link to="/customers" className={`nav-item ${isActive('/customers') ? 'active' : ''}`}>
           <span>👥</span> Customer Profiles
         </Link>
+        <a href="/" className="nav-item">
+          <span>🛍️</span> Customer Store
+        </a>
       </nav>
       <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
         <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Merchant Portal</div>

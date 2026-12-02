@@ -4,6 +4,15 @@ from backend.app.main import app
 client = TestClient(app)
 
 
+def test_home_page():
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Return Shield API is online" in response.text
+    assert 'href="/docs"' in response.text
+
+
 def test_root_health():
     """Verify that GET /health matches exact Phase 1 specification."""
     response = client.get("/health")
