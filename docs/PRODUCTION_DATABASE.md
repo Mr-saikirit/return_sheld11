@@ -23,6 +23,11 @@ Alembic is configured in the repository root. The initial migration,
 python -m alembic upgrade head
 ```
 
+The follow-up migration `ce914e2b7a31` inserts the eight example catalog
+products that are missing by SKU. It preserves any existing products and does
+not seed demo accounts or orders. Production startup applies it with the other
+Alembic migrations.
+
 The generated baseline has been applied and checked against a fresh temporary
 SQLite database. A live PostgreSQL connection has not been available, so
 PostgreSQL-specific migration behavior remains unverified.
