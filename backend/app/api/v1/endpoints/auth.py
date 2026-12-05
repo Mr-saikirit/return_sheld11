@@ -1,6 +1,7 @@
 from datetime import timedelta
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
@@ -12,9 +13,40 @@ from backend.app.core.security import (
 )
 from backend.app.database.session import get_db
 from backend.app.models.user import User, CustomerProfile, MerchantProfile
-from backend.app.schemas.auth import LoginRequest, Token, UserCreate, UserRead
+from backend.app.schemas.auth import (
+    LoginRequest,
+    MerchantAccountCreate,
+    Token,
+    UserCreate,
+    UserRead,
+)
 
 router = APIRouter()
+
+
+def get_admin_user(
+    payload: dict = Depends(get_current_token_payload),
+    db: Session = Depends(get_db),
+) -> User:
+    subject = payload.get("sub")
+    if not isinstance(subject, str) or not subject.isdigit():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token claims",
+        )
+
+    user = db.query(User).filter(User.id == int(subject)).first()
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account is inactive or does not exist",
+        )
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access is required.",
+        )
+    return user
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
@@ -61,6 +93,49 @@ def register_user(
         db.add(profile)
         db.commit()
 
+    return user
+
+
+@router.post(
+    "/merchants",
+    response_model=UserRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_merchant_account(
+    user_in: MerchantAccountCreate,
+    db: Session = Depends(get_db),
+    _admin: User = Depends(get_admin_user),
+) -> User:
+    if db.query(User).filter(User.email == user_in.email).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A user with this email already exists.",
+        )
+
+    user = User(
+        email=user_in.email,
+        hashed_password=get_password_hash(user_in.password),
+        full_name=user_in.full_name,
+        role="merchant",
+    )
+    db.add(user)
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A user with this email already exists.",
+        ) from exc
+    db.add(
+        MerchantProfile(
+            user_id=user.id,
+            store_name=user_in.store_name or f"{user.full_name}'s Store",
+        )
+    )
+    db.commit()
+
+    db.refresh(user)
     return user
 
 

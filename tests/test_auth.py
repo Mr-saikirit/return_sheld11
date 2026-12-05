@@ -77,3 +77,18 @@ def test_public_registration_cannot_create_admin():
     )
 
     assert response.status_code == 403
+
+
+def test_public_merchant_registration_remains_disabled(monkeypatch):
+    monkeypatch.setattr(settings, "ALLOW_MERCHANT_REGISTRATION", False)
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": f"merchant-{uuid4().hex}@example.com",
+            "password": "securePassword123",
+            "full_name": "Unprovisioned Merchant",
+            "role": "merchant",
+        },
+    )
+
+    assert response.status_code == 403

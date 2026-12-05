@@ -108,7 +108,7 @@ function AuthenticatedEvidenceImage({ file }) {
   );
 }
 
-function Sidebar() {
+function Sidebar({ isAdmin }) {
   const location = useLocation();
   const isActive = (path) => location.pathname === path;
 
@@ -127,6 +127,11 @@ function Sidebar() {
         <Link to="/customers" className={`nav-item ${isActive('/customers') ? 'active' : ''}`}>
           <span>👥</span> Customer Profiles
         </Link>
+        {isAdmin && (
+          <Link to="/accounts" className={`nav-item ${isActive('/accounts') ? 'active' : ''}`}>
+            <span>🧑‍💼</span> Merchant Accounts
+          </Link>
+        )}
         <a href="/" className="nav-item">
           <span>🛍️</span> Customer Store
         </a>
@@ -3075,7 +3080,7 @@ function CustomerProfilePage() {
   );
 }
 
-function Login() {
+function Login({ onAuthenticated }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -3105,6 +3110,7 @@ function Login() {
 
       localStorage.setItem('rs_merchant_token', data.access_token);
       localStorage.setItem('rs_merchant_user', JSON.stringify(profile));
+      onAuthenticated(profile);
       navigate('/');
     } catch (err) {
       setError(err.message);
@@ -3178,8 +3184,128 @@ function Login() {
   );
 }
 
+function MerchantAccounts({ currentUser }) {
+  const [form, setForm] = useState({
+    full_name: '',
+    email: '',
+    store_name: '',
+    password: '',
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+
+  if (currentUser?.role !== 'admin') {
+    return (
+      <div className="content-body">
+        <h1>Administrator access required</h1>
+      </div>
+    );
+  }
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const merchant = await merchantApiCall('/auth/merchants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...form,
+          store_name: form.store_name || null,
+        }),
+      });
+      setSuccess(`Merchant account created for ${merchant.email}.`);
+      setForm({ full_name: '', email: '', store_name: '', password: '' });
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="content-body">
+      <h1 style={{ fontSize: '1.75rem', fontWeight: 800 }}>Create Merchant Account</h1>
+      <p style={{ color: 'var(--text-secondary)', margin: '0.5rem 0 1.5rem' }}>
+        Create a merchant login for this store. Passwords must be at least 12 characters.
+      </p>
+      <form className="metric-card" onSubmit={handleSubmit} style={{ maxWidth: '560px', gap: '1rem' }}>
+        {error && (
+          <div role="alert" style={{ color: '#fca5a5' }}>{error}</div>
+        )}
+        {success && (
+          <div role="status" style={{ color: '#86efac' }}>{success}</div>
+        )}
+        <label>
+          Full name
+          <input
+            required
+            minLength={2}
+            value={form.full_name}
+            onChange={(event) => setForm({ ...form, full_name: event.target.value })}
+            style={accountInputStyle}
+          />
+        </label>
+        <label>
+          Work email
+          <input
+            required
+            type="email"
+            value={form.email}
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+            style={accountInputStyle}
+          />
+        </label>
+        <label>
+          Store name (optional)
+          <input
+            value={form.store_name}
+            onChange={(event) => setForm({ ...form, store_name: event.target.value })}
+            style={accountInputStyle}
+          />
+        </label>
+        <label>
+          Temporary password
+          <input
+            required
+            type="password"
+            minLength={12}
+            maxLength={72}
+            autoComplete="new-password"
+            value={form.password}
+            onChange={(event) => setForm({ ...form, password: event.target.value })}
+            style={accountInputStyle}
+          />
+        </label>
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading ? 'Creating account...' : 'Create merchant account'}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+const accountInputStyle = {
+  display: 'block',
+  width: '100%',
+  marginTop: '0.4rem',
+  padding: '0.75rem',
+  background: '#090d16',
+  border: '1px solid var(--border-color)',
+  borderRadius: 'var(--radius-sm)',
+  color: '#fff',
+};
+
 export default function App() {
   const location = useLocation();
+  const [currentUser, setCurrentUser] = useState(() => {
+    const storedUser = localStorage.getItem('rs_merchant_user');
+    return storedUser ? JSON.parse(storedUser) : null;
+  });
   const isLoginPage = location.pathname === '/login';
 
   const handleLogout = () => {
@@ -3188,12 +3314,12 @@ export default function App() {
   };
 
   if (isLoginPage) {
-    return <Login />;
+    return <Login onAuthenticated={setCurrentUser} />;
   }
 
   return (
     <div className="app-layout">
-      <Sidebar />
+      <Sidebar isAdmin={currentUser?.role === 'admin'} />
       <div className="main-content">
         <header className="top-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -3208,6 +3334,7 @@ export default function App() {
           </div>
         </header>
         <Routes>
+          <Route path="/accounts" element={<MerchantAccounts currentUser={currentUser} />} />
           <Route path="/" element={<DashboardOverview />} />
           <Route path="/analytics" element={<DashboardOverview />} />
           <Route path="/returns" element={<ReturnClaimsQueue />} />

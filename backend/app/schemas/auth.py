@@ -27,6 +27,13 @@ class UserCreate(BaseModel):
     role: Optional[str] = Field(default="customer", description="customer, merchant, or admin")
 
 
+class MerchantAccountCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=12, max_length=72)
+    full_name: str = Field(..., min_length=2)
+    store_name: Optional[str] = Field(default=None, min_length=2)
+
+
 class UserRead(BaseModel):
     id: int
     email: EmailStr
