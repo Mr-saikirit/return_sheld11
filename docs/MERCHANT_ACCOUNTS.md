@@ -27,3 +27,10 @@ Bearer token.
 
 Merchant accounts currently share the same single-store dashboard and data.
 This account provisioning feature does not provide tenant isolation.
+
+## Showcase data
+
+The database migration adds fictional demo customers, orders, returns, and risk
+assessments for the merchant dashboard. The customer emails use `example.com`,
+and orders and returns are prefixed with `DEMO-`; these are synthetic records,
+not real customer data. Merchant accounts share this demo store data.
