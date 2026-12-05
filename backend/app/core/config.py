@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import List
 from urllib.parse import parse_qs, urlsplit
-from pydantic import model_validator
+from pydantic import EmailStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     API_KEY: str = DEVELOPMENT_API_KEY
     ALLOW_MERCHANT_REGISTRATION: bool = True
+    BOOTSTRAP_ADMIN_EMAIL: EmailStr | None = None
+    BOOTSTRAP_ADMIN_PASSWORD: str | None = None
 
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:5174"
@@ -68,6 +70,13 @@ class Settings(BaseSettings):
             raise ValueError("Production requires a unique API_KEY of at least 32 characters.")
         if self.ALLOW_MERCHANT_REGISTRATION:
             raise ValueError("Public merchant registration must be disabled in production.")
+        if (self.BOOTSTRAP_ADMIN_EMAIL is None) != (self.BOOTSTRAP_ADMIN_PASSWORD is None):
+            raise ValueError("Set both bootstrap administrator credentials or neither.")
+        if self.BOOTSTRAP_ADMIN_PASSWORD is not None:
+            if not 12 <= len(self.BOOTSTRAP_ADMIN_PASSWORD) <= 72:
+                raise ValueError("Bootstrap administrator password must contain 12-72 characters.")
+            if len(self.BOOTSTRAP_ADMIN_PASSWORD.encode("utf-8")) > 72:
+                raise ValueError("Bootstrap administrator password must be no more than 72 UTF-8 bytes.")
 
         origins = self.cors_origins_list
         if not origins or "*" in origins:

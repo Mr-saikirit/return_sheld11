@@ -6,15 +6,19 @@ at least 12 characters.
 
 ## Create the first administrator
 
-In the Render service's **Shell**, run:
+The free Render plan does not include Shell access. In the Render service's
+**Environment** settings, add both:
 
-```sh
-python scripts/create_admin.py
-```
+- `BOOTSTRAP_ADMIN_EMAIL`: your administrator email
+- `BOOTSTRAP_ADMIN_PASSWORD`: a unique password of 12-72 characters
 
-The script prompts for the administrator's name, email, and password. Password
-input is hidden. It only creates an administrator; it does not modify existing
-accounts.
+Save the changes and wait for the service to restart. On startup, the app
+creates this administrator only if no admin account exists. It never changes
+an existing account. After confirming you can sign in, remove both bootstrap
+variables from Render and save again. Keep `ALLOW_MERCHANT_REGISTRATION=false`.
+
+For deployments with database shell access, `python scripts/create_admin.py`
+provides an interactive alternative; password input is hidden.
 
 Sign in at `/merchant/login`. Administrators will see **Merchant Accounts** in
 the portal navigation and can create merchant accounts there. The same operation

@@ -7,12 +7,14 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import inspect
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.core.config import settings
 from backend.app.core.logging import logger
-from backend.app.database.session import engine, Base
+from backend.app.core.security import get_password_hash
+from backend.app.database.session import engine, Base, SessionLocal
+from backend.app.models.user import User
 from backend.app.services.evidence_storage import (
     EvidenceStorageError,
     check_evidence_storage,
@@ -81,6 +83,39 @@ def _database_status() -> str:
     return "available"
 
 
+def _provision_bootstrap_admin() -> None:
+    email = settings.BOOTSTRAP_ADMIN_EMAIL
+    password = settings.BOOTSTRAP_ADMIN_PASSWORD
+    if email is None or password is None:
+        return
+
+    db = SessionLocal()
+    try:
+        if db.query(User).filter(User.role == "admin").first():
+            return
+        if db.query(User).filter(User.email == str(email)).first():
+            raise RuntimeError("Bootstrap administrator email is already assigned to a non-admin account.")
+
+        admin = User(
+            email=str(email),
+            hashed_password=get_password_hash(password),
+            full_name="Return Shield Administrator",
+            role="admin",
+            is_active=True,
+        )
+        db.add(admin)
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            if db.query(User).filter(User.role == "admin").first():
+                return
+            raise RuntimeError("Could not create the bootstrap administrator account.") from exc
+        logger.info("Bootstrap administrator account created.")
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan context for startup and shutdown routines."""
@@ -94,6 +129,8 @@ async def lifespan(app: FastAPI):
 
     if _database_status() != "available":
         raise RuntimeError("Required database connection or schema check failed.")
+
+    _provision_bootstrap_admin()
 
     logger.info("Initializing ML Risk Prediction Model...")
     if not model_service.load_model():

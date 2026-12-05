@@ -63,6 +63,35 @@ def test_production_settings_accept_secure_postgres_configuration():
     assert settings.ENVIRONMENT == "production"
 
 
+def test_production_settings_validate_bootstrap_admin_credentials():
+    valid_production_settings = {
+        "_env_file": None,
+        "ENVIRONMENT": "production",
+        "DATABASE_URL": "postgresql+psycopg2://user:password@db.example/returnshield?sslmode=require",
+        "JWT_SECRET": "generated-test-jwt-secret-value-0123456789",
+        "API_KEY": "generated-test-api-key-value-0123456789",
+        "CORS_ORIGINS": "https://customer.example,https://merchant.example",
+        "ALLOW_MERCHANT_REGISTRATION": False,
+    }
+
+    with pytest.raises(ValidationError, match="Set both bootstrap administrator credentials"):
+        Settings(**valid_production_settings, BOOTSTRAP_ADMIN_EMAIL="admin@example.com")
+
+    with pytest.raises(ValidationError, match="12-72 characters"):
+        Settings(
+            **valid_production_settings,
+            BOOTSTRAP_ADMIN_EMAIL="admin@example.com",
+            BOOTSTRAP_ADMIN_PASSWORD="short",
+        )
+
+    with pytest.raises(ValidationError, match="72 UTF-8 bytes"):
+        Settings(
+            **valid_production_settings,
+            BOOTSTRAP_ADMIN_EMAIL="admin@example.com",
+            BOOTSTRAP_ADMIN_PASSWORD="€" * 30,
+        )
+
+
 def test_production_settings_require_supabase_evidence_storage():
     with pytest.raises(ValidationError, match="private Supabase Storage"):
         Settings(

@@ -1,8 +1,11 @@
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
-from backend.app.core.security import create_access_token, get_password_hash
+from backend.app.core.security import create_access_token, get_password_hash, verify_password
+from backend.app import main as main_module
 from backend.app.main import app
 from backend.app.database.session import SessionLocal
 from backend.app.models.user import MerchantProfile, User
@@ -83,3 +86,27 @@ def test_merchant_accounts_require_admin_and_create_a_merchant_profile():
         db.query(User).filter(User.id.in_(user_ids)).delete(synchronize_session=False)
         db.commit()
         db.close()
+
+
+def test_bootstrap_admin_is_created_once(monkeypatch):
+    engine = create_engine("sqlite:///:memory:")
+    User.__table__.create(engine)
+    test_session = sessionmaker(bind=engine)
+    email = f"bootstrap-admin-{uuid4().hex}@example.com"
+    password = "temporary-admin-password-123"
+    monkeypatch.setattr(main_module, "SessionLocal", test_session)
+    monkeypatch.setattr(main_module.settings, "BOOTSTRAP_ADMIN_EMAIL", email)
+    monkeypatch.setattr(main_module.settings, "BOOTSTRAP_ADMIN_PASSWORD", password)
+
+    try:
+        main_module._provision_bootstrap_admin()
+        main_module._provision_bootstrap_admin()
+
+        db = test_session()
+        admins = db.query(User).filter(User.role == "admin").all()
+        assert len(admins) == 1
+        assert admins[0].email == email
+        assert verify_password(password, admins[0].hashed_password)
+        db.close()
+    finally:
+        engine.dispose()
