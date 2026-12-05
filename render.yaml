@@ -3,8 +3,10 @@ services:
     name: returnshield-api
     runtime: docker
     plan: free
+    branch: main
+    autoDeployTrigger: commit
     rootDir: .
-    dockerfilePath: deployment/Dockerfile
+    dockerfilePath: ./deployment/Dockerfile
     dockerContext: .
     healthCheckPath: /ready
     envVars:
