@@ -4,13 +4,14 @@ from pathlib import Path
 
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
-from sqlalchemy import create_engine, insert, select, func
+from sqlalchemy import create_engine, insert, select, update, func
 
 from backend.app.models.product import Product
 from backend.app.models.user import User, CustomerProfile
 from backend.app.models.order import Order, OrderItem
 from backend.app.models.return_request import ReturnRequest
 from backend.app.models.risk_assessment import RiskAssessment
+from backend.app.schemas.risk import RiskSignalDetail
 
 
 MIGRATION_FILE = (
@@ -20,10 +21,17 @@ MIGRATION_FILE = (
     / "versions"
     / "f3c7b2a1d9e4_seed_showcase_data.py"
 )
+REPAIR_MIGRATION_FILE = (
+    Path(__file__).resolve().parents[1]
+    / "backend"
+    / "migrations"
+    / "versions"
+    / "7bd4c8a9e3f1_fix_showcase_risk_signals.py"
+)
 
 
-def _load_migration():
-    spec = importlib.util.spec_from_file_location("seed_showcase_data", MIGRATION_FILE)
+def _load_migration(path, module_name):
+    spec = importlib.util.spec_from_file_location(module_name, path)
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
     return migration
@@ -31,7 +39,11 @@ def _load_migration():
 
 def test_showcase_migration_is_synthetic_and_idempotent():
     engine = create_engine("sqlite:///:memory:")
-    migration = _load_migration()
+    migration = _load_migration(MIGRATION_FILE, "seed_showcase_data")
+    repair_migration = _load_migration(
+        REPAIR_MIGRATION_FILE,
+        "fix_showcase_risk_signals",
+    )
     timestamp = datetime.now(timezone.utc).replace(tzinfo=None)
     products = (
         ("SKU-MOB-001", 34999.0),
@@ -77,6 +89,47 @@ def test_showcase_migration_is_synthetic_and_idempotent():
         with Operations.context(context):
             migration.upgrade()
             migration.upgrade()
+
+        assessment_rows = connection.execute(
+            select(
+                RiskAssessment.id,
+                RiskAssessment.risk_level,
+                RiskAssessment.signals,
+            )
+        ).all()
+        for assessment in assessment_rows:
+            assert len(assessment.signals) == 1
+            RiskSignalDetail.model_validate(assessment.signals[0])
+
+        for assessment in assessment_rows:
+            connection.execute(
+                update(RiskAssessment.__table__)
+                .where(RiskAssessment.id == assessment.id)
+                .values(
+                    signals=[
+                        {
+                            "name": "showcase_seed",
+                            "contribution": assessment.signals[0]["score_contribution"],
+                            "value": assessment.signals[0]["raw_value"],
+                            "reason": assessment.signals[0]["reason"],
+                        }
+                    ]
+                )
+            )
+        with Operations.context(context):
+            repair_migration.upgrade()
+            repair_migration.upgrade()
+
+        repaired_signals = connection.execute(
+            select(
+                RiskAssessment.risk_level,
+                RiskAssessment.signals,
+            )
+        ).all()
+        for risk_level, signals in repaired_signals:
+            assert len(signals) == 1
+            repaired_signal = RiskSignalDetail.model_validate(signals[0])
+            assert repaired_signal.severity == risk_level
 
         counts = {
             "customers": connection.execute(

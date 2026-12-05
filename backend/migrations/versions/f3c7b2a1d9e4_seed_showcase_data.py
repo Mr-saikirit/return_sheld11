@@ -437,9 +437,10 @@ def upgrade():
                     signals=[
                         {
                             "name": "showcase_seed",
-                            "contribution": demo_return["risk_score"],
-                            "value": "synthetic",
+                            "score_contribution": demo_return["risk_score"],
+                            "severity": demo_return["risk_level"],
                             "reason": "Fictional showcase assessment; not a live prediction.",
+                            "raw_value": "synthetic",
                         }
                     ],
                     evaluated_at=created_at,
